@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>골든타임 구조대</title>
+<meta name="claude:search" content="중학생 보건수업용 응급처치 RPG 게임입니다. 구조대원 캐릭터를 움직여 학교 지도의 운동장, 급식실, 가사실, 체육관, 본관 현관을 찾아가 심장정지·기도폐쇄·화상·코피·자동심장충격기 퀘스트를 풀고 경험치를 모아 레벨업합니다. 빨간 구급대 색감의 태블릿용 화면이며 방향 버튼과 터치 이동, 가슴압박 리듬 게임, 구조대원 인증서가 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--red:#d0202e;--red2:light-dark(#a3121f,#ff5a63);--bg:light-dark(#ffffff,#16110f);--soft:light-dark(#fff3f1,#24191a);--ink:light-dark(#1c1414,#f6eeec);--mute:light-dark(#6b5c5c,#b9a9a8);--line:light-dark(#efdcd9,#3a2a2a);--ok:light-dark(#0b7a4b,#3fd48f);--yel:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.btn{min-height:52px;padding:12px 22px;border-radius:14px;background:linear-gradient(#e5343f,#c11a27);color:#fff;font-weight:700;font-size:18px;box-shadow:0 5px 0 #86101a,0 8px 14px #0003;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #86101a}
+.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line);box-shadow:0 5px 0 var(--line)}
+.btn.alt:active{box-shadow:0 1px 0 var(--line)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hud{background:linear-gradient(#dc2a36,#b8121f);color:#fff;padding:12px 0;box-shadow:0 4px 0 #86101a}
+#hud .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#hud h1{font-size:30px;margin-right:auto}
+.lv{display:flex;align-items:center;gap:10px;background:#0002;border-radius:14px;padding:6px 12px;box-shadow:inset 0 2px 4px #0003}
+.snd{min-height:44px;padding:0 12px;border-radius:12px;background:#fff2;color:#fff;font-weight:700;display:flex;gap:6px;align-items:center;font-size:15px}
+.snd svg{width:20px;height:20px}
+.snd[aria-pressed=true]{background:var(--yel);color:#3a0a0e}
+.lv b{font-family:"Black Han Sans";font-weight:400;font-size:26px;color:var(--yel)}
+.xp{width:min(40vw,220px);height:12px;background:#0004;border-radius:8px;overflow:hidden}
+.xp i{display:block;height:100%;background:var(--yel);width:0;transition:width .6s}
+#hud input{min-height:44px;border-radius:12px;border:0;padding:0 12px;font:16px "Noto Sans KR";width:170px;color:#1c1414}
+#hud .c{min-height:44px;padding:0 14px;border-radius:12px;background:#fff;color:var(--red2);font-weight:700}
+</style>
+<header id="hud">
+ <div class="wrap">
+  <h1>골든타임 구조대</h1>
+  <input id="nick" maxlength="12" placeholder="내 이름 (3-2 김보건)" aria-label="구조대원 이름">
+  <div class="lv"><span>Lv</span><b id="lvN">1</b><div><div id="lvT" style="font-size:14px;font-weight:700">응급처치 견습생</div><div class="xp"><i id="xpBar"></i></div><div id="xpT" style="font-size:12px;color:#ffe2df">0 XP</div></div></div>
+  <button class="snd" id="musicBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>음악</button>
+  <button class="snd" id="sfxBtn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8a5 5 0 0 1 0 8" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>효과음</button>
+  <button class="c" id="certBtn">인증서</button>
+ </div>
+</header>
+
+<style>
+#world{padding:14px 0 24px}
+#world .wrap{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:start}
+.mapbox{position:relative;border-radius:22px;overflow:hidden;background:#9fd07e;border:4px solid #fff;box-shadow:0 10px 0 light-dark(#e6d3cf,#2c1f1f),0 22px 40px #0003}
+#map{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#map .bl{font-family:"Black Han Sans";font-size:5.4px}
+#me{transition:transform .14s linear}
+.bob{animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-1.4px)}}
+.spot{cursor:pointer}
+.side{display:grid;gap:14px}
+.pad4{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:6px;justify-content:center}
+.pad4 button{border-radius:16px;background:linear-gradient(#e5343f,#c11a27);color:#fff;font-size:26px;font-weight:900;box-shadow:0 6px 0 #86101a,0 10px 16px #0003;transition:transform .06s,box-shadow .06s}
+.pad4 button:active{transform:translateY(5px);box-shadow:0 1px 0 #86101a}
+.pad4 .e{background:transparent}
+.ql{background:var(--soft);border-radius:18px;padding:14px 16px;box-shadow:0 6px 0 var(--line)}
+.ql h3{font-size:20px;margin-bottom:6px}
+.ql li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.ql ul{list-style:none;margin:0;padding:0}
+.tip{font-size:14px;color:var(--mute);margin:8px 0 0}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#1c1414e6;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;pointer-events:none;opacity:0;transition:opacity .3s;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+#sheet{position:absolute;left:12px;right:12px;bottom:12px;background:var(--bg);border-radius:18px;padding:14px 16px;box-shadow:0 10px 30px #0004;display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center}
+#sheet svg{width:64px;height:64px}
+#sheet h3{font-size:22px}
+#sheet p{margin:2px 0 8px;font-size:15px;color:var(--mute)}
+@media(max-width:820px){#world .wrap{grid-template-columns:1fr}.side{grid-template-columns:auto minmax(0,1fr);align-items:start}}
+@media(max-width:520px){.side{grid-template-columns:1fr}#sheet{grid-template-columns:1fr}#sheet svg{display:none}}
+</style>
+<main id="world">
+ <div class="wrap">
+  <div class="mapbox">
+   <svg id="map" viewBox="0 0 160 100" role="application" aria-label="학교 지도. 방향키나 화면을 눌러 구조대원을 움직이세요."></svg>
+   <div id="toast"></div>
+   <div id="sheet" class="hide"></div>
+  </div>
+  <div class="side">
+   <div class="pad4" aria-label="이동 버튼">
+    <span class="e"></span><button data-d="0,-1" aria-label="위로">▲</button><span class="e"></span>
+    <button data-d="-1,0" aria-label="왼쪽으로">◀</button><span class="e"></span><button data-d="1,0" aria-label="오른쪽으로">▶</button>
+    <span class="e"></span><button data-d="0,1" aria-label="아래로">▼</button><span class="e"></span>
+   </div>
+   <div class="ql"><h3>퀘스트 목록</h3><ul id="qlist"></ul><p class="tip">지도에서 반짝이는 곳을 누르면 그곳까지 걸어가요. 레벨이 오르면 잠긴 퀘스트가 열려요.</p></div>
+  </div>
+ </div>
+</main>
+
+<style>
+#play{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;display:flex;flex-direction:column}
+.top{background:linear-gradient(#dc2a36,#b8121f);color:#fff;padding:12px 0;box-shadow:0 4px 0 #86101a}
+.top .wrap{display:flex;align-items:center;gap:12px}
+.top h2{font-size:24px;flex:1}
+.top button{min-height:44px;padding:0 14px;border-radius:12px;background:#fff2;color:#fff;font-weight:700}
+.gt{height:12px;background:#0003}
+.gt i{display:block;height:100%;width:100%;background:var(--yel);transition:width .2s linear}
+.gt.low i{background:#fff}
+.stage{flex:1;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:26px;padding-top:22px;padding-bottom:30px;align-content:start}
+.scene{background:var(--soft);border-radius:24px;padding:22px;position:sticky;top:10px;align-self:start;box-shadow:0 8px 0 var(--line)}
+.scene svg{filter:drop-shadow(0 8px 6px #0003)}
+.scene svg{width:100%;max-height:200px}
+.scene .sit{font-size:18px;font-weight:500;margin-top:10px}
+.step{font-size:14px;font-weight:700;color:var(--red2)}
+.q{font-size:clamp(22px,3vw,28px);font-family:"Black Han Sans";line-height:1.25;margin:6px 0 16px}
+.opts{display:grid;gap:12px}
+.opt{text-align:left;min-height:64px;padding:14px 18px;border-radius:16px;border:2px solid var(--line);background:var(--bg);font-size:17px;font-weight:500;display:flex;gap:12px;align-items:center;box-shadow:0 5px 0 var(--line);transition:transform .08s,box-shadow .08s}
+.opt:active:not([disabled]){transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+.opt:hover{border-color:var(--red)}
+.opt b{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:15px}
+.opt.right{border-color:var(--ok);background:light-dark(#e9f8f0,#123224)}
+.opt.wrong{border-color:var(--red);background:light-dark(#fdecec,#3a1a1c)}
+.opt[disabled]{cursor:default}
+.fb{margin-top:16px;padding:16px 18px;border-radius:16px;background:var(--soft);border-left:6px solid var(--ok)}
+.fb.bad{border-left-color:var(--red)}
+.fb h4{margin:0 0 4px;font-size:19px}
+.fb p{margin:0}
+.next{margin-top:12px;width:100%}
+.pick{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.pick button{min-height:52px;padding:10px 16px;border-radius:14px;background:var(--soft);border:2px solid var(--line);font-weight:500}
+.pick button[disabled]{opacity:.35}
+.order{display:grid;gap:10px}
+.slot{min-height:52px;border:2px dashed var(--line);border-radius:14px;padding:12px 16px;display:flex;gap:10px;align-items:center;color:var(--mute)}
+.slot.full{border-style:solid;color:var(--ink);background:var(--soft)}
+.slot.ok{border-color:var(--ok)}.slot.no{border-color:var(--red)}
+.slot b{font-family:"Black Han Sans";font-weight:400;font-size:22px;color:var(--red2)}
+.pad{display:grid;place-items:center;width:min(100%,300px);aspect-ratio:1;border-radius:50%;margin:8px auto;background:radial-gradient(circle at 35% 30%,#ff6b74,#c11a27 60%);color:#fff;font-family:"Black Han Sans";font-size:30px;box-shadow:0 10px 0 var(--red2);user-select:none;-webkit-user-select:none}
+.pad.hit{transform:translateY(8px);box-shadow:0 2px 0 var(--red2)}
+.gauge{position:relative;height:46px;border-radius:12px;background:linear-gradient(90deg,var(--line) 0 40%,light-dark(#bfe9d2,#1d4a35) 40% 60%,var(--line) 60%);margin:16px 0 4px}
+.gauge i{position:absolute;top:-6px;bottom:-6px;width:6px;border-radius:3px;background:var(--ink);left:0;transition:left .2s}
+.gl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.big{font-family:"Black Han Sans";font-size:44px;line-height:1;text-align:center;margin-top:10px}
+@media(max-width:760px){.stage{grid-template-columns:1fr}.scene{position:static}.scene svg{max-height:120px}}
+</style>
+<section id="play" class="hide" aria-live="polite">
+ <div class="top"><div class="wrap"><h2 id="mTitle">퀘스트</h2><span id="mScore" style="font-weight:700">0 XP</span><button id="quit">지도로</button></div></div>
+ <div class="gt" id="gt"><i id="gtBar"></i></div>
+ <div class="wrap stage">
+  <aside class="scene"><div id="sceneArt"></div><div class="sit" id="sit"></div></aside>
+  <div id="panel"></div>
+ </div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;background:#0009;display:grid;place-items:center;padding:16px;overflow:auto}
+.paper{background:#fff;color:#1c1414;width:min(100%,620px);border-radius:24px;overflow:hidden}
+.paper .hd{background:var(--red);color:#fff;padding:22px 24px}
+.paper .hd h2{font-size:36px}
+.paper .bd{padding:20px 24px}
+.rows div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f0dcd9}
+.up{text-align:center;background:var(--red);color:#fff;border-radius:28px;padding:34px 28px;width:min(100%,420px);animation:pop .5s ease}
+.up .n{font-family:"Black Han Sans";font-size:96px;line-height:1;color:var(--yel)}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1)}}
+</style>
+<div id="lvup" class="ov hide" role="dialog" aria-modal="true" aria-label="레벨 업">
+ <div class="up"><div style="font-weight:700;font-size:20px">레벨 업!</div><div class="n" id="upN">2</div><h2 id="upT" style="font-size:30px"></h2><p id="upM" style="margin:10px 0 18px;color:#ffe2df"></p><button class="btn" id="upOk" style="background:var(--yel);color:#3a0a0e;width:100%">계속 출동</button></div>
+</div>
+<div id="cert" class="ov hide" role="dialog" aria-modal="true" aria-label="구조대원 인증서">
+ <div class="paper">
+  <div class="hd"><div style="font-weight:700">보건실 발급</div><h2>골든타임 구조대원 인증서</h2></div>
+  <div class="bd">
+   <div style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap">
+    <div><div style="color:#6b5c5c;font-size:14px">구조대원</div><div id="cName" style="font-size:28px;font-weight:900"></div><div id="cLv" style="color:#a3121f;font-weight:700"></div></div>
+    <div style="text-align:right"><div id="cTotal" style="font-family:'Black Han Sans';font-size:54px;color:#d0202e;line-height:1">0</div><div style="font-size:14px;color:#6b5c5c">/ <span id="cMax"></span> XP</div></div>
+   </div>
+   <div class="rows" id="cRows" style="margin-top:14px"></div>
+   <p id="cMsg" style="margin:14px 0 0;font-weight:500"></p>
+   <p style="font-size:13px;color:#6b5c5c;margin:6px 0 0" id="cDate"></p>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+    <button class="btn" id="copyRes">결과 복사하기</button>
+    <button class="btn" id="closeCert" style="background:#fff3f1;color:#1c1414">닫기</button>
+   </div>
+   <p id="copied" style="font-size:14px;color:#0b7a4b;margin:8px 0 0;white-space:pre-wrap"></p>
+  </div>
+ </div>
+</div>
+
+<style>
+#teach{background:var(--soft);padding:26px 0 40px;border-top:1px solid var(--line)}
+#teach h2{font-size:26px;margin-bottom:8px}
+#teach details{background:var(--bg);border-radius:16px;padding:14px 18px;margin-top:12px;border:1px solid var(--line)}
+#teach summary{font-weight:700;cursor:pointer;min-height:32px}
+#teach li{margin:4px 0}
+#teach a{color:var(--red2)}
+.reset{margin-top:14px;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--line);font-size:15px}
+</style>
+<footer id="teach">
+ <div class="wrap">
+  <h2>선생님 안내와 근거 자료</h2>
+  <p style="margin:0;color:var(--mute)">일반인 심폐소생술 시행 시 생존율은 2.4배, 뇌기능 회복률은 3.3배 높았어요(질병관리청 2024 급성심장정지조사). 게임은 실습을 대신하지 않으니, 마네킹과 피드백 장치로 하는 강사 주도 실습으로 이어 주세요.</p>
+  <details><summary>레벨과 퀘스트 열림 조건</summary>
+   <ul id="lvInfo"></ul>
+   <p>경험치(XP)는 퀘스트별 <b>최고 점수</b>의 합이에요. 문제마다 10 XP, 골든타임 막대가 남아 있으면 최대 5 XP를 더 받고, 시간이 지나면 정답이어도 5 XP예요. 진행 기록은 이 기기의 브라우저에만 저장돼요.</p>
+  </details>
+  <details><summary>수업 흐름 예시 (45분)</summary>
+   <ol><li>도입 5분: 통계로 "왜 내가 해야 할까?" 묻기</li><li>전개 25분: 개인 태블릿으로 레벨 5 도전, 틀린 해설 다시 읽기</li><li>실습 10분: 마네킹 가슴압박 2분, 하임리히 자세 짝 실습(세게 밀지 않기)</li><li>정리 5분: 인증서의 '결과 복사하기'로 패들렛·설문에 제출</li></ol>
+  </details>
+  <details><summary>퀘스트별 핵심 내용과 출처</summary>
+   <ul>
+    <li><b>심장정지:</b> 반응 확인 → 특정인 지목해 119·자동심장충격기 요청 → 정상 호흡이 없거나 헐떡이면 가슴압박. 가슴 정중앙, 약 5cm, 분당 100~120회. 인공호흡을 모르면 가슴압박만 계속.</li>
+    <li><b>기도폐쇄:</b> 성인·1세 이상 소아는 등 두드리기 5회 → 효과 없으면 복부 밀어내기(하임리히법) 5회. 1세 미만 영아는 등 두드리기 5회와 가슴 밀어내기 5회를 번갈아 함(2025 개정: 한 손 손꿈치 압박법).</li>
+    <li><b>자동심장충격기:</b> 전원 → 패드 2개 → 리듬 분석 → 제세동 → 즉시 심폐소생술. 2025 개정: 여성 환자는 속옷을 벗기지 않고 위치를 조정해 부착.</li>
+    <li><b>화상:</b> 흐르는 시원한 물로 약 20분 식히기, 얼음·된장·치약 금지, 물집 터뜨리지 않기 (질병관리청·소방청 안내. 국내 일부 안내는 10~15분).</li>
+    <li><b>코피:</b> 앉아서 고개를 약간 앞으로, 코의 부드러운 아랫부분을 10분 이상 누르기. 고개를 뒤로 젖히지 않기.</li>
+   </ul>
+   <p>출처: <a href="https://www.kdca.go.kr/bbs/kdca/42/309906/artclView.do">질병관리청 보도자료 「생명을 살리는 심폐소생술, 이렇게 대처하세요」(2026.1.29)</a> · <a href="https://www.korea.kr/news/policyNewsView.do?newsId=156742024">정책브리핑 2025 한국 심폐소생술 가이드라인 설명</a> · <a href="https://www.korea.kr/news/policyNewsView.do?newsId=148943780">소방청 화상 응급처치 안내</a></p>
+  </details>
+  <button class="reset" id="reset">이 기기의 진행 기록 지우기</button>
+ </div>
+</footer>
+
+<script>
+{
+const ART={
+heart:`<svg viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#d0202e"/><path d="M60 96 22 58a20 20 0 0 1 38-24 20 20 0 0 1 38 24z" fill="#fff"/><path d="M26 62h18l6-12 8 24 8-30 6 18h22" fill="none" stroke="#d0202e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+choke:`<svg viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#ff8a3d"/><circle cx="60" cy="38" r="20" fill="#fff"/><path d="M30 108c0-24 13-40 30-40s30 16 30 40z" fill="#fff"/><path d="M44 62c6-6 26-6 32 0" stroke="#ff8a3d" stroke-width="8" stroke-linecap="round" fill="none"/><circle cx="53" cy="36" r="3" fill="#ff8a3d"/><circle cx="67" cy="36" r="3" fill="#ff8a3d"/><path d="M90 20l8-8M96 30h10M88 12l2-10" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`,
+burn:`<svg viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#f2a900"/><path d="M60 104c-20 0-32-13-32-30 0-18 14-26 18-44 10 8 12 18 12 24 4-4 6-10 6-16 14 10 28 22 28 38 0 16-12 28-32 28z" fill="#fff"/><path d="M60 98c-8 0-14-6-14-14 0-9 8-12 10-20 8 6 18 12 18 22 0 7-6 12-14 12z" fill="#f2a900"/></svg>`,
+nose:`<svg viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#c2185b"/><path d="M60 16C46 40 34 54 34 72a26 26 0 0 0 52 0c0-18-12-32-26-56z" fill="#fff"/><path d="M50 74a10 10 0 0 0 10 10" stroke="#c2185b" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`,
+aed:`<svg viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#0a8f5a"/><rect x="24" y="26" width="72" height="72" rx="14" fill="#fff"/><path d="M62 36 44 66h14l-4 22 22-32H62z" fill="#0a8f5a"/></svg>`
+};
+
+const M=[
+{id:'heart',t:'심장정지',d:'운동장에서 어른이 갑자기 쓰러졌어요',sit:'점심시간 운동장. 축구를 하던 선생님이 갑자기 털썩 쓰러졌어요. 주변에는 친구 셋이 있어요.',
+ steps:[
+ {q:'가장 먼저 해야 할 행동은?',o:['물을 마시게 한다','주변이 안전한지 보고, 어깨를 두드리며 "괜찮으세요?" 하고 크게 묻는다','일으켜서 앉힌다','보건실까지 혼자 뛰어간다'],a:1,e:'먼저 나와 환자가 안전한 곳인지 확인하고, 양쪽 어깨를 두드리며 큰 소리로 반응을 확인해요. 의식이 없는 사람에게 물을 먹이면 숨이 막힐 수 있어요.'},
+ {q:'반응이 없어요. 친구들에게 어떻게 말할까요?',o:['"누가 신고 좀 해 줘!"','"빨간 옷 너는 119에 신고하고, 안경 쓴 너는 자동심장충격기 가져와!"','사진을 찍어 단톡방에 올린다','어른이 올 때까지 기다린다'],a:1,e:'"누가 좀"이라고 하면 모두 다른 사람이 할 거라 생각해요. 사람을 콕 집어 정해 주면 신고와 자동심장충격기 요청이 바로 이뤄져요. 119 상담원과 스피커폰으로 연결하면 지시를 들으며 할 수 있어요.'},
+ {q:'숨을 확인했더니 가끔 "헉, 헉" 헐떡이듯 숨을 쉬어요.',o:['숨을 쉬고 있으니 지켜본다','정상 호흡이 아니므로 심장정지를 의심하고 바로 가슴압박을 시작한다','얼굴에 찬물을 뿌린다','다리를 주물러 준다'],a:1,e:'숨을 쉬지 않거나 헐떡이듯 숨을 쉬는 것은 정상 호흡이 아니에요. 심장정지를 의심하고 곧바로 가슴압박을 시작해요.'},
+ {q:'가슴압박, 어디를 얼마나 누를까요?',o:['왼쪽 가슴을 약 2cm, 1분에 60번','명치 끝을 약 10cm, 1분에 200번','가슴 정중앙을 약 5cm 깊이로, 1분에 100~120번','배꼽 위를 살살 문지른다'],a:2,e:'가슴 정중앙(복장뼈 아래쪽 절반)에 두 손을 겹쳐 깍지 끼고, 팔을 곧게 펴서 약 5cm 깊이로 1분에 100~120회 눌러요. 주로 쓰는 손을 아래에 두면 힘을 싣기 좋아요. 누른 뒤에는 가슴이 완전히 올라오게 떼 주세요.'},
+ {type:'rhythm'},
+ {q:'인공호흡 방법을 배운 적이 없어요. 어떻게 할까요?',o:['아무것도 하지 않는다','가슴압박만 멈추지 않고 계속한다','10번 누르고 1분 쉰다','인터넷에서 방법을 찾아본다'],a:1,e:'인공호흡을 모르거나 꺼려지면 가슴압박만 계속하는 "가슴압박 소생술"을 해요. 119 구급대가 오거나 자동심장충격기가 도착할 때까지 멈추지 않는 것이 중요해요. 지치면 친구와 교대해요.'}
+ ]},
+{id:'choke',t:'기도폐쇄',d:'급식 시간, 친구가 목을 움켜쥐었어요',sit:'급식 시간. 떡을 먹던 친구가 갑자기 두 손으로 목을 움켜쥐고 얼굴이 빨개졌어요.',
+ steps:[
+ {q:'친구가 목을 움켜쥐는 행동은 무슨 뜻일까요?',o:['장난을 치는 것','목이 막혀 숨을 쉬기 어렵다는 신호','목이 간지럽다는 뜻','배가 부르다는 뜻'],a:1,e:'두 손으로 목을 움켜쥐는 것은 기도가 막혔다는 대표적인 신호예요. 바로 "목에 걸렸어?" 하고 물어보세요.'},
+ {q:'친구가 콜록콜록 기침을 하고 있어요. 어떻게 할까요?',o:['물을 마시게 한다','입에 손가락을 넣어 꺼낸다','기침을 계속 세게 하도록 격려하며 곁에서 지켜본다','등을 대고 눕힌다'],a:2,e:'기침을 할 수 있다면 기침이 이물질을 빼내는 가장 좋은 방법이에요. 세게 기침하도록 격려해요. 손가락을 넣으면 이물질이 더 깊이 들어갈 수 있어요.'},
+ {q:'이제 기침도, 말도 못 해요. 먼저 할 일은?',o:['상체를 앞으로 숙이게 하고, 손바닥 아래쪽으로 양 날개뼈 사이를 세게 5번 두드린다','물을 먹인다','뒤로 눕혀 등을 문지른다','기다린다'],a:0,e:'성인과 1세 이상 어린이는 등 두드리기 5회를 먼저 해요. 상체를 앞으로 숙이게 하고 손바닥 아래쪽(손꿈치)으로 양 날개뼈 사이를 세게 두드려요. 동시에 주변에 119 신고를 부탁해요.'},
+ {q:'등 두드리기로도 나오지 않아요. 다음은?',o:['다시 물을 먹인다','뒤에서 감싸 안고, 주먹을 배꼽과 명치 사이에 대고 안쪽 위로 5번 세게 당긴다(하임리히법)','가슴을 손가락으로 누른다','앉혀서 쉬게 한다'],a:1,e:'등 두드리기가 효과가 없으면 복부 밀어내기(하임리히법) 5회를 해요. 뒤에서 허리를 감싸고, 주먹의 엄지 쪽을 배꼽과 명치 사이에 대고 다른 손으로 감싸 안쪽 위로 당겨요. 이물질이 나올 때까지 등 두드리기 5회와 번갈아 해요.'},
+ {q:'친구가 갑자기 의식을 잃고 쓰러졌어요.',o:['계속 하임리히법을 한다','바닥에 눕히고 119에 알린 뒤 바로 가슴압박(심폐소생술)을 시작한다','보건실로 업고 간다','얼굴을 흔들어 깨운다'],a:1,e:'의식을 잃었다면 바닥에 바로 눕히고 119에 알린 뒤 심폐소생술을 시작해요. 가슴압박이 이물질을 밀어내는 데도 도움이 돼요.'},
+ {q:'[심화] 1살이 안 된 아기가 목에 걸렸다면?',o:['어른과 똑같이 복부를 밀어낸다','등 두드리기 5번과 가슴 밀어내기 5번을 번갈아 한다','아기를 거꾸로 들고 흔든다','손가락으로 목 안을 훑는다'],a:1,e:'1세 미만 영아는 배 속 장기가 다칠 수 있어 복부 밀어내기를 하지 않아요. 등 두드리기 5회와 가슴 밀어내기 5회를 번갈아 하고, 2025년 개정 가이드라인은 가슴 밀어내기를 "한 손 손꿈치 압박법"으로 하도록 권고했어요.'}
+ ]},
+{id:'aed',t:'자동심장충격기',d:'AED가 도착했어요, 순서대로!',sit:'친구가 자동심장충격기(AED)를 들고 왔어요. 다른 친구는 계속 가슴압박을 하고 있어요.',
+ steps:[
+ {type:'order',q:'자동심장충격기 사용 순서를 맞춰 보세요',items:['전원 켜기','패드 2개 붙이기','심장 리듬 분석 (모두 몸에서 떨어지기)','충격 버튼 누르기','바로 가슴압박 다시 하기'],e:'전원 켜기 → 패드 2개 부착 → 심장 리듬 분석 → 제세동(충격) → 즉시 심폐소생술 재시행. 나이나 성별에 관계없이 이 순서예요. 기계가 음성으로 안내해 주니 침착하게 따라 하면 돼요.'},
+ {q:'"분석 중입니다" 음성이 나와요. 가슴압박하던 친구는?',o:['계속 누른다','환자 몸에서 손을 떼고 물러난다','패드를 떼어 낸다','전원을 끈다'],a:1,e:'분석할 때와 충격할 때는 아무도 환자에게 닿으면 안 돼요. "모두 물러나세요!" 하고 크게 외쳐 주세요.'},
+ {q:'환자가 여성이에요. 패드는 어떻게 붙일까요?',o:['속옷을 반드시 모두 벗긴다','붙이지 않는다','속옷을 벗기지 않고 패드 위치를 조정해 붙인다','옷 위에 붙인다'],a:2,e:'2025년 한국 심폐소생술 가이드라인은 여성 환자의 경우 속옷을 벗기지 않고 위치를 조정해 패드를 붙이는 방법을 권고해요. 노출 걱정 때문에 망설이다 골든타임을 놓치지 않도록 하기 위해서예요. 패드는 맨살에 붙여야 해요.'},
+ {q:'충격을 한 번 했어요. 그다음은?',o:['구급대를 기다리며 쉰다','바로 가슴압박을 다시 시작한다','패드를 떼고 환자를 일으킨다','충격 버튼을 계속 누른다'],a:1,e:'충격 뒤에는 바로 가슴압박을 다시 해요. 자동심장충격기는 약 2분마다 다시 분석하니, 패드는 떼지 말고 음성 안내를 따라요.'}
+ ]},
+{id:'burn',t:'화상',d:'뜨거운 컵라면 물이 손에 쏟아졌어요',sit:'방과 후, 친구가 컵라면에 물을 붓다가 끓는 물을 손등에 쏟았어요. 손이 빨갛게 부어오르고 있어요.',
+ steps:[
+ {q:'가장 먼저 해야 할 응급처치는?',o:['얼음을 대고 문지른다','된장이나 치약을 바른다','흐르는 시원한 수돗물에 약 20분 동안 식힌다','휴지로 꾹꾹 닦는다'],a:2,e:'흐르는 시원한 물로 약 20분 식혀 열을 빼는 것이 가장 중요해요. 얼음은 피부를 더 다치게 하고, 된장·치약·기름은 열을 가두고 감염 위험을 높여요.'},
+ {q:'손에 반지와 팔찌를 끼고 있어요.',o:['그대로 둔다','붓기 전에 조심스럽게 뺀다','더 꽉 조인다','나중에 병원에서 뺀다'],a:1,e:'화상 부위는 점점 부어올라요. 붓기 전에 반지·시계·팔찌를 빼 두어야 혈액순환이 막히지 않아요. 피부에 달라붙은 것은 억지로 떼지 않아요.'},
+ {q:'물집이 생겼어요.',o:['바늘로 터뜨린다','손톱으로 벗겨 낸다','터뜨리지 않고 깨끗한 거즈로 가볍게 덮는다','연고를 두껍게 바른다'],a:2,e:'물집은 세균으로부터 피부를 지켜 주는 막이에요. 터뜨리지 말고 깨끗한 거즈나 천으로 덮은 뒤 진료를 받아요.'},
+ {q:'병원(119)에 꼭 가야 하는 경우는?',o:['손가락 끝이 살짝 빨개졌을 때','얼굴·손 전체 등 넓은 부위이거나, 하얗거나 검게 변하고 감각이 없을 때','5분 지나 통증이 줄었을 때','물집이 없을 때'],a:1,e:'넓은 부위, 얼굴·손·발·관절 부위, 피부가 하얗거나 검게 변하고 오히려 통증이 없는 깊은 화상, 전기·화학 화상은 바로 병원 진료가 필요해요.'}
+ ]},
+{id:'nose',t:'코피',d:'체육 시간, 공에 맞아 코피가 나요',sit:'체육 시간 피구 중 공에 코를 맞은 친구가 코피를 흘리고 있어요.',
+ steps:[
+ {q:'어떤 자세가 맞을까요?',o:['고개를 뒤로 젖힌다','바로 눕는다','앉아서 고개를 살짝 앞으로 숙인다','뒷목을 손으로 두드린다'],a:2,e:'고개를 뒤로 젖히면 피가 목으로 넘어가 삼키게 되고, 속이 메스껍거나 숨이 막힐 수 있어요. 앉아서 고개를 살짝 앞으로 숙여요.'},
+ {q:'코의 어디를 얼마나 눌러야 할까요?',o:['코뼈 윗부분을 1분','코의 부드러운 아랫부분(콧방울)을 엄지와 검지로 10분 이상 꽉 누른다','콧구멍에 휴지를 깊숙이 넣고 계속 갈아 끼운다','누르지 않고 피가 다 나오게 둔다'],a:1,e:'코의 딱딱한 뼈 아래, 부드러운 부분을 양쪽에서 꽉 잡고 10분 이상 계속 눌러요. 중간에 자꾸 떼어 확인하면 다시 피가 나요. 그동안 입으로 숨을 쉬어요.'},
+ {q:'보건실이나 병원 진료가 필요한 경우는?',o:['10분 눌러서 멈췄을 때','꾸준히 눌러도 20분 넘게 멈추지 않거나, 머리를 세게 부딪친 뒤 코피가 날 때','코피가 한 방울 났을 때','코를 풀고 싶을 때'],a:1,e:'오래 눌러도 멈추지 않거나, 피가 아주 많이 나거나, 머리를 부딪쳐 생긴 코피, 코가 휘어 보이는 경우는 바로 보건실·병원에 알려요.'}
+ ]}
+];
+
+const LV=[{x:0,t:'응급처치 견습생'},{x:25,t:'보건실 도우미'},{x:70,t:'응급처치 요원'},{x:130,t:'생명 지킴이'},{x:240,t:'골든타임 마스터'}];
+const NEED={nose:1,burn:1,choke:2,heart:3,aed:4};
+const COLS=16,ROWS=10;
+const BLD=[
+ {x:0,y:0,w:5,h:5,n:'운동장',c:'#8bc34a',walk:1},
+ {x:6,y:0,w:5,h:3,n:'본관',c:'#9aa6b2'},
+ {x:12,y:0,w:4,h:3,n:'급식실',c:'#ffb74d'},
+ {x:0,y:7,w:4,h:3,n:'가사실',c:'#ffd54f'},
+ {x:6,y:7,w:3,h:3,n:'보건실',c:'#ef9a9a'},
+ {x:11,y:6,w:5,h:4,n:'체육관',c:'#90caf9'}
+];
+const SPOT={heart:[2,2],aed:[8,3],choke:[13,3],burn:[4,8],nose:[10,8]};
+const SPOTNAME={heart:'운동장',aed:'본관 현관',choke:'급식실 앞',burn:'가사실 앞',nose:'체육관 앞'};
+const $=s=>document.querySelector(s);
+const KEY='goldentime-rpg-v1';
+let st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+st.best=st.best||{};st.pos=st.pos||[7,5];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+if(st.nick)$('#nick').value=st.nick;
+$('#nick').addEventListener('input',()=>{st.nick=$('#nick').value.trim();save()});
+const maxOf=m=>m.steps.length*15;
+const xp=()=>M.reduce((a,m)=>a+(st.best[m.id]||0),0);
+const lvOf=x=>LV.reduce((l,v,i)=>x>=v.x?i+1:l,1);
+const blocked=(x,y)=>x<0||y<0||x>=COLS||y>=ROWS||BLD.some(b=>!b.walk&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)||TREES.some(t=>t[0]===x&&t[1]===y);
+const map=$('#map');
+function shade(h,k){const n=parseInt(h.slice(1),16),f=v=>Math.round(k<0?v*(1+k):v+(255-v)*k);return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+const TREES=[[0,6],[5,9],[15,4],[9,9]];
+function drawMap(){
+ let g=`<defs><radialGradient id="gl" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="gr" x2="0" y2="1"><stop offset="0" stop-color="#b6e08f"/><stop offset="1" stop-color="#8cc56a"/></linearGradient><linearGradient id="fd" x2="0" y2="1"><stop offset="0" stop-color="#7ccc52"/><stop offset="1" stop-color="#5fae3c"/></linearGradient></defs><rect width="160" height="100" fill="url(#gr)"/>`;
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){if(blocked(x,y)||(x<5&&y<5))continue;g+=`<rect x="${x*10+.5}" y="${y*10+.5}" width="9" height="9" rx="1.4" fill="#d8c59c"/><rect x="${x*10+.5}" y="${y*10+.5}" width="9" height="8.2" rx="1.4" fill="#f1e5c8"/>`}
+ g+=`<rect x="2" y="3" width="46" height="47" rx="4" fill="#000" opacity=".15"/><rect x="1" y="1" width="48" height="48" rx="4" fill="url(#fd)"/>${[0,1,2,3,4,5].map(i=>`<rect x="1" y="${1+i*8}" width="48" height="4" fill="#fff" opacity=".07"/>`).join('')}<rect x="6" y="6" width="38" height="38" rx="15" fill="none" stroke="#fff" stroke-width="1" opacity=".9"/><rect x="11" y="11" width="28" height="28" rx="10" fill="none" stroke="#fff" stroke-width=".5" opacity=".6"/><rect x="21" y="4" width="8" height="2.5" fill="none" stroke="#fff" stroke-width=".7"/><rect x="21" y="43.5" width="8" height="2.5" fill="none" stroke="#fff" stroke-width=".7"/><text class="bl" x="25" y="48" text-anchor="middle" fill="#fff" stroke="#3d7a22" stroke-width="1.2" paint-order="stroke">운동장</text>`;
+ BLD.filter(b=>!b.walk).forEach(b=>{
+  const X=b.x*10+1,Y=b.y*10+1,W=b.w*10-2,H=b.h*10-2,wall=Math.min(8,H*.36),R=H-wall;
+  g+=`<rect x="${X+2}" y="${Y+2.6}" width="${W}" height="${H}" rx="2.6" fill="#000" opacity=".22"/><rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="2.6" fill="${shade(b.c,-.38)}"/>`;
+  for(let wx=X+3;wx<X+W-4;wx+=6.5)if(Math.abs(wx+1.5-(X+W/2))>3.5)g+=`<rect x="${wx}" y="${Y+R+2}" width="3" height="${wall-4}" rx=".5" fill="#fff6cf" opacity=".9"/>`;
+  g+=`<rect x="${X+W/2-2.4}" y="${Y+R+1.8}" width="4.8" height="${wall-1.8}" rx=".8" fill="${shade(b.c,-.6)}"/><rect x="${X}" y="${Y}" width="${W}" height="${R}" rx="2.6" fill="${shade(b.c,-.12)}"/><rect x="${X}" y="${Y}" width="${W}" height="${R-1.4}" rx="2.6" fill="${b.c}"/><rect x="${X+1.5}" y="${Y+1.2}" width="${W-3}" height="${R*.35}" rx="2" fill="#fff" opacity=".25"/>`;
+  if(b.n==='보건실')g+=`<rect x="${X+W/2-4.5}" y="${Y+R/2-7}" width="9" height="9" rx="1.6" fill="#fff"/><path d="M${X+W/2-1.2} ${Y+R/2-5.6}h2.4v2.6h2.6v2.4h-2.6v2.6h-2.4v-2.6h-2.6v-2.4h2.6z" fill="#d0202e"/>`;
+  g+=`<text class="bl" x="${X+W/2}" y="${Y+R/2+(b.n==='보건실'?6:2)}" text-anchor="middle" fill="#fff" stroke="${shade(b.c,-.5)}" stroke-width="1.3" paint-order="stroke">${b.n}</text>`;
+ });
+ g+=TREES.map(([x,y])=>{const cx=x*10+5,cy=y*10+5;return `<ellipse cx="${cx+1.5}" cy="${cy+3.8}" rx="4" ry="1.4" fill="#000" opacity=".2"/><rect x="${cx-.8}" y="${cy}" width="1.6" height="4" fill="#7a4a24"/><circle cx="${cx}" cy="${cy-1}" r="4" fill="#3f9a3a"/><circle cx="${cx-1}" cy="${cy-2.2}" r="2.6" fill="#5cbf4e"/><circle cx="${cx-1.6}" cy="${cy-3}" r="1.2" fill="#fff" opacity=".3"/>`}).join('');
+ const lv=lvOf(xp());
+ g+=Object.entries(SPOT).map(([id,[x,y]])=>{const lock=lv<NEED[id],done=st.best[id]!=null,cx=x*10+5,cy=y*10+5,c=lock?'#9e9e9e':done?'#0b9a5c':'#e0242f';
+  return `<g data-s="${id}" class="spot"><ellipse cx="${cx}" cy="${cy+3.6}" rx="3.4" ry="1.1" fill="#000" opacity=".25"/><g class="bob" style="animation-delay:-${(x*0.37)%1.6}s"><path d="M${cx-1.6} ${cy+1.6}L${cx} ${cy+3.6}L${cx+1.6} ${cy+1.6}z" fill="${shade(c,-.3)}"/><circle cx="${cx}" cy="${cy-1}" r="4.4" fill="${shade(c,-.3)}"/><circle cx="${cx}" cy="${cy-1.5}" r="4.2" fill="${c}"/><circle cx="${cx}" cy="${cy-1.5}" r="4.2" fill="url(#gl)"/><text x="${cx}" y="${cy}" text-anchor="middle" font-size="${lock?3.6:4.6}" font-weight="900" fill="#fff">${lock?'Lv'+NEED[id]:done?'✓':'!'}</text></g></g>`}).join('');
+ g+=`<g id="me"><ellipse cx="5" cy="8.8" rx="3" ry="1" fill="#000" opacity=".28"/><g class="bob"><rect x="2.5" y="4.2" width="5" height="4.6" rx="1.7" fill="#a3121f"/><rect x="2.5" y="4.2" width="5" height="4" rx="1.7" fill="#e0242f"/><rect x="4.45" y="4.9" width="1.1" height="2.6" fill="#fff"/><rect x="3.7" y="5.65" width="2.6" height="1.1" fill="#fff"/><circle cx="5" cy="3" r="2.1" fill="#f3c9a3"/><circle cx="4.4" cy="2.4" r=".8" fill="#fff" opacity=".4"/><path d="M2.8 2.6a2.2 2.2 0 0 1 4.4 0z" fill="#ffd23f"/><rect x="2.6" y="2.3" width="4.8" height=".7" rx=".3" fill="#e6b800"/></g></g>`;
+ map.innerHTML=g;placeMe();
+}
+function placeMe(){const m=$('#me');if(m)m.setAttribute('transform',`translate(${st.pos[0]*10} ${st.pos[1]*10})`)}
+function hud(){
+ const x=xp(),l=lvOf(x),cur=LV[l-1].x,nx=LV[l]?LV[l].x:null;
+ $('#lvN').textContent=l;$('#lvT').textContent=LV[l-1].t;
+ $('#xpBar').style.width=(nx?((x-cur)/(nx-cur)*100):100)+'%';
+ $('#xpT').textContent=nx?`${x} XP · 다음 레벨까지 ${nx-x}`:`${x} XP · 최고 레벨!`;
+ $('#qlist').innerHTML=M.map(m=>{const b=st.best[m.id];const lock=l<NEED[m.id];return `<li><span>${m.t} <small style="color:var(--mute)">· ${SPOTNAME[m.id]}</small></span><b style="color:${lock?'var(--mute)':b!=null?'var(--ok)':'var(--red2)'}">${lock?'Lv'+NEED[m.id]+' 잠김':b!=null?b+'/'+maxOf(m):'도전!'}</b></li>`}).join('');
+ $('#lvInfo').innerHTML=LV.map((v,i)=>`<li>Lv${i+1} ${v.t} — ${v.x} XP 이상${Object.keys(NEED).filter(k=>NEED[k]===i+1).length?' · 열림: '+M.filter(m=>NEED[m.id]===i+1).map(m=>m.t).join(', '):''}</li>`).join('');
+}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
+let path=[],walker;
+function step(dx,dy){const nx=st.pos[0]+dx,ny=st.pos[1]+dy;if(blocked(nx,ny))return false;st.pos=[nx,ny];placeMe();sfx('step');arrive();return true}
+function arrive(){
+ const id=Object.keys(SPOT).find(k=>SPOT[k][0]===st.pos[0]&&SPOT[k][1]===st.pos[1]);
+ const sh=$('#sheet');
+ if(!id){sh.classList.add('hide');return}
+ save();path=[];
+ const m=M.find(q=>q.id===id),lv=lvOf(xp());
+ if(lv<NEED[id]){sh.classList.add('hide');sfx('lock');toast(`${m.t} 퀘스트는 Lv${NEED[id]}부터 열려요. 다른 퀘스트로 경험치를 모으세요!`);return}
+ sh.innerHTML=`${ART[id]}<div><h3>${m.t} 퀘스트</h3><p>${m.sit}</p><button class="btn" id="go">출동!</button>${st.best[id]!=null?` <span style="font-size:14px;color:var(--mute)">최고 ${st.best[id]}/${maxOf(m)} XP</span>`:''}</div>`;
+ sh.classList.remove('hide');sfx('go');$('#go').onclick=()=>start(id);$('#go').focus({preventScroll:true});
+}
+function bfs(tx,ty){
+ const k=(x,y)=>x+','+y,prev={},q=[st.pos];prev[k(...st.pos)]=null;
+ while(q.length){const [x,y]=q.shift();if(x===tx&&y===ty)break;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(!blocked(nx,ny)&&!(k(nx,ny) in prev)){prev[k(nx,ny)]=[x,y];q.push([nx,ny])}}}
+ if(!(k(tx,ty) in prev))return [];
+ const p=[];let c=[tx,ty];while(c&&!(c[0]===st.pos[0]&&c[1]===st.pos[1])){p.unshift(c);c=prev[k(...c)]}return p;
+}
+function walkTo(tx,ty){
+ if(blocked(tx,ty)){const s=Object.values(SPOT).map(p=>[p,Math.abs(p[0]-tx)+Math.abs(p[1]-ty)]).sort((a,b)=>a[1]-b[1])[0];if(!s||s[1]>4)return;[tx,ty]=s[0]}
+ path=bfs(tx,ty);clearInterval(walker);
+ walker=setInterval(()=>{const n=path.shift();if(!n){clearInterval(walker);return}st.pos=n;placeMe();sfx('step');if(!path.length){clearInterval(walker);arrive()}},140);
+}
+map.addEventListener('click',e=>{
+ if(!$('#play').classList.contains('hide'))return;
+ const p=map.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const r=p.matrixTransform(map.getScreenCTM().inverse());
+ const s=e.target.closest('[data-s]');
+ if(s){const [x,y]=SPOT[s.dataset.s];walkTo(x,y);return}
+ walkTo(Math.floor(r.x/10),Math.floor(r.y/10));
+});
+let hold;
+document.querySelectorAll('.pad4 button').forEach(b=>{
+ const [dx,dy]=b.dataset.d.split(',').map(Number);
+ const go=()=>{clearInterval(walker);path=[];step(dx,dy)};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();go();clearInterval(hold);hold=setInterval(go,180)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearInterval(hold)));
+ b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+});
+document.addEventListener('keydown',e=>{
+ if(!$('#play').classList.contains('hide')||!$('#cert').classList.contains('hide')||!$('#lvup').classList.contains('hide'))return;
+ if(e.target.tagName==='INPUT')return;
+ const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];
+ if(d){e.preventDefault();clearInterval(walker);path=[];step(...d)}
+});
+
+/* sound: Web Audio, no files */
+let ac,master,mg,sched=null,nextT=0,si8=0,mode='map';
+st.music=!!st.music;st.sfx=st.sfx!==false;
+function actx(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.55;master.connect(ac.destination);mg=ac.createGain();mg.gain.value=.5;mg.connect(master)}if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
+const mf=n=>440*2**((n-69)/12);
+function tone(f,t,d,type,v,dest,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+d+.03)}
+let nb;function hat(t,v){if(!nb){nb=ac.createBuffer(1,ac.sampleRate*.05,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)}const s=ac.createBufferSource(),h=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;h.type='highpass';h.frequency.value=6000;g.gain.value=v;s.connect(h);h.connect(g);g.connect(mg);s.start(t)}
+const SONG={
+ map:{lead:'square',bass:[48,45,41,43],mel:[76,79,84,79,76,0,72,74, 76,72,69,72,76,0,0,74, 77,81,84,81,77,0,76,74, 74,79,83,79,77,76,74,0]},
+ quest:{lead:'triangle',bass:[45,41,48,43],mel:[69,72,76,72,69,72,76,79, 65,69,72,69,65,69,72,77, 67,72,76,72,67,72,76,79, 67,71,74,71,67,71,74,79]}
+};
+const BPM=110,E=60/BPM/2;
+function playStep(i,t){const S=SONG[mode],bar=i>>3,k=i&7,m=S.mel[i];
+ if(m)tone(mf(m),t,E*.9,S.lead,mode==='map'?.045:.06,mg);
+ if(k%2===0){tone(mf(S.bass[bar]+(k===2||k===6?7:0)),t,E*1.6,'triangle',.12,mg);tone(150,t,.12,'sine',.16,mg,45)}
+ else hat(t,.05)}
+function tick(){while(nextT<ac.currentTime+.25){playStep(si8,nextT);nextT+=E;si8=(si8+1)%32}}
+function musicOn(){if(!actx())return;if(sched)return;nextT=ac.currentTime+.06;si8=0;sched=setInterval(tick,50)}
+function musicOff(){clearInterval(sched);sched=null}
+function setMode(m){if(mode===m)return;mode=m;if(sched){si8=0;nextT=Math.max(nextT,ac.currentTime+.05)}}
+function sfx(n){if(!st.sfx||!actx())return;const t=ac.currentTime+.01;
+ ({step:()=>tone(520,t,.05,'square',.025),
+  go:()=>[67,72].forEach((m,i)=>tone(mf(m),t+i*.08,.12,'square',.05)),
+  ok:()=>[72,76,79,84].forEach((m,i)=>tone(mf(m),t+i*.07,.16,'square',.06)),
+  bad:()=>{tone(220,t,.22,'sawtooth',.06);tone(165,t+.18,.3,'sawtooth',.06)},
+  tap:()=>tone(200,t,.09,'sine',.25,null,70),
+  up:()=>[[72,0],[76,.12],[79,.24],[84,.36],[79,.5],[84,.62]].forEach(([m,d],i)=>tone(mf(m),t+d,i===5?.6:.14,'square',.07)),
+  lock:()=>tone(180,t,.15,'square',.04)})[n]()}
+function paintSnd(){$('#musicBtn').setAttribute('aria-pressed',st.music);$('#sfxBtn').setAttribute('aria-pressed',st.sfx)}
+$('#musicBtn').onclick=()=>{st.music=!st.music;save();paintSnd();st.music?musicOn():musicOff()};
+$('#sfxBtn').onclick=()=>{st.sfx=!st.sfx;save();paintSnd();sfx('go')};
+let autoplayed=false;document.addEventListener('pointerdown',()=>{if(st.music&&!autoplayed){autoplayed=true;musicOn()}},{capture:true});
+paintSnd();
+
+/* quest player */
+const LIMIT=25;let cur,si,score,timer,left,beforeLv;
+function start(id){cur=M.find(m=>m.id===id);si=0;score=0;beforeLv=lvOf(xp());$('#mTitle').textContent=cur.t+' 퀘스트';$('#sceneArt').innerHTML=ART[id];$('#sit').textContent=cur.sit;$('#sheet').classList.add('hide');$('#play').classList.remove('hide');setMode('quest');document.body.style.overflow='hidden';show()}
+const stopT=()=>clearInterval(timer);
+function runT(){stopT();left=LIMIT;paint();timer=setInterval(()=>{left=Math.max(0,left-.2);paint();if(left<=0)stopT()},200)}
+function paint(){$('#gtBar').style.width=(left/LIMIT*100)+'%';$('#gt').classList.toggle('low',left<8)}
+const pts=ok=>!ok?0:left>0?10+Math.round(left/LIMIT*5):5;
+const head=()=>`<div class="step">${si+1} / ${cur.steps.length} 단계 · 골든타임 ${LIMIT}초</div>`;
+const sc=()=>$('#mScore').textContent=score+' XP';
+function nextBtn(label){return `<button class="btn next" id="nx">${label||(si+1<cur.steps.length?'다음 단계':'퀘스트 완료하기')}</button>`}
+function bindNext(){$('#nx').onclick=()=>{si++;show()};$('#nx').focus({preventScroll:true});$('#fbBox').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function show(){
+ sc();const s=cur.steps[si];
+ if(!s)return finish();
+ if(s.type==='rhythm')return rhythm(false);
+ if(s.type==='order')return order(s);
+ $('#panel').innerHTML=head()+`<div class="q">${s.q}</div><div class="opts">${s.o.map((o,i)=>`<button class="opt" data-i="${i}"><b>${'가나다라'[i]}</b><span>${o}</span></button>`).join('')}</div><div id="fbBox"></div>`;
+ runT();
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  stopT();const i=+b.dataset.i,ok=i===s.a,p=pts(ok);score+=p;sc();sfx(ok?'ok':'bad');
+  document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===s.a)x.classList.add('right')});
+  if(!ok)b.classList.add('wrong');
+  $('#fbBox').innerHTML=`<div class="fb ${ok?'':'bad'}"><h4>${ok?(left>0?`정답! +${p} XP`:'정답, 하지만 골든타임 초과 +5 XP'):'다시 기억해요'}</h4><p>${s.e}</p></div>`+nextBtn();bindNext();
+ });
+}
+function order(s){
+ const mix=s.items.map((t,i)=>({t,i})).sort(()=>Math.random()-.5);let picked=[];
+ $('#panel').innerHTML=head()+`<div class="q">${s.q}</div><p style="margin:-8px 0 12px;color:var(--mute)">카드를 순서대로 눌러 칸을 채우세요.</p><div class="pick" id="pk">${mix.map(m=>`<button data-i="${m.i}">${m.t}</button>`).join('')}</div><div class="order">${s.items.map((_,i)=>`<div class="slot"><b>${i+1}</b><span>—</span></div>`).join('')}</div><button class="btn alt" id="undo" style="margin-top:12px">한 칸 지우기</button><div id="fbBox"></div>`;
+ runT();const slots=[...document.querySelectorAll('.slot')];
+ const draw=()=>{slots.forEach((sl,i)=>{const p=picked[i];sl.classList.toggle('full',p!=null);sl.querySelector('span').textContent=p==null?'—':s.items[p]});document.querySelectorAll('#pk button').forEach(b=>b.disabled=picked.includes(+b.dataset.i))};
+ document.querySelectorAll('#pk button').forEach(b=>b.onclick=()=>{picked.push(+b.dataset.i);draw();if(picked.length===s.items.length)check()});
+ $('#undo').onclick=()=>{picked.pop();draw()};
+ function check(){stopT();$('#undo').remove();let right=0;
+  slots.forEach((sl,i)=>{const ok=picked[i]===i;if(ok)right++;sl.classList.add(ok?'ok':'no');if(!ok)sl.querySelector('span').textContent+=`  →  정답: ${s.items[i]}`});
+  document.querySelectorAll('#pk button').forEach(b=>b.disabled=true);
+  const ok=right===s.items.length,p=ok?pts(true):Math.round(right/s.items.length*8);score+=p;sc();sfx(ok?'ok':'bad');
+  $('#fbBox').innerHTML=`<div class="fb ${ok?'':'bad'}"><h4>${ok?`완벽해요! +${p} XP`:`${right}칸 맞음 +${p} XP`}</h4><p>${s.e}</p></div>`+nextBtn();bindNext();
+ }
+}
+function rhythm(practice){
+ stopT();$('#gtBar').style.width='100%';$('#gt').classList.remove('low');
+ $('#panel').innerHTML=head()+`<div class="q">가슴압박 리듬 맞추기${practice?' (연습)':''}</div><p style="margin:-8px 0 8px;color:var(--mute)">버튼을 가슴이라고 생각하고 <b>30번</b> 눌러요. 목표는 1분에 100~120번이에요.${st.music?' <b>지금 나오는 음악의 "쿵" 소리가 1분에 110번이에요. 박자에 맞춰 눌러 보세요!</b>':' 위쪽 <b>음악</b>을 켜면 1분 110박 박자를 들으며 누를 수 있어요.'}</p>
+ <button class="pad" id="pad" aria-label="가슴압박 버튼">누르기</button><div class="big" id="cnt">0 / 30</div>
+ <div class="gauge"><i id="nd"></i></div><div class="gl"><span>60</span><span>100</span><span>120</span><span>160회/분</span></div>
+ <p id="live" style="text-align:center;font-weight:700;margin:6px 0 0">첫 번째로 누르면 시작해요</p><div id="fbBox"></div>${practice?'<button class="btn alt next" id="skip">연습 그만하고 다음 단계</button>':''}`;
+ if(practice)$('#skip').onclick=()=>{si++;show()};
+ const ts=[],pad=$('#pad');
+ const tap=e=>{e.preventDefault();if(ts.length>=30)return;ts.push(performance.now());sfx('tap');pad.classList.add('hit');setTimeout(()=>pad.classList.remove('hit'),80);$('#cnt').textContent=`${ts.length} / 30`;
+  if(ts.length>=3){const r=ts.slice(-6),bpm=Math.round(60000/((r[r.length-1]-r[0])/(r.length-1)));$('#nd').style.left=`calc(${Math.max(0,Math.min(100,(bpm-60)))}% - 3px)`;$('#live').textContent=`지금 ${bpm}회/분 · ${bpm<100?'조금 더 빠르게!':bpm>120?'조금 천천히!':'좋아요, 그 빠르기!'}`}
+  if(ts.length===30)done()};
+ pad.addEventListener('pointerdown',tap);pad.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')tap(e)});
+ function done(){
+  const iv=ts.slice(1).map((t,i)=>t-ts[i]),bpm=Math.round(60000/(iv.reduce((a,b)=>a+b)/iv.length));
+  const ratio=iv.filter(x=>{const b=60000/x;return b>=100&&b<=120}).length/iv.length,ok=bpm>=100&&bpm<=120;
+  const p=Math.round((ok?10:bpm>=90&&bpm<=130?6:2)+ratio*5);
+  if(!practice){score+=p;sc()}
+  $('#fbBox').innerHTML=`<div class="fb ${ok?'':'bad'}"><h4>평균 ${bpm}회/분 · 목표 범위 ${Math.round(ratio*100)}% · ${practice?'연습':'+'+p+' XP'}</h4><p>${ok?'훌륭해요! 실제로는 이 빠르기로 약 5cm 깊이로 누르고, 가슴이 완전히 올라오게 떼야 해요.':bpm<100?'조금 느렸어요. 1초에 2번보다 살짝 빠르게!':'너무 빨랐어요. 너무 빠르면 가슴이 충분히 올라오지 못해 심장에 피가 덜 채워져요.'}</p></div><button class="btn alt next" id="again">한 번 더 연습 (XP는 첫 번째만)</button>`+nextBtn();
+  const sk=$('#skip');if(sk)sk.remove();bindNext();$('#again').onclick=()=>rhythm(true);
+ }
+}
+function finish(){
+ stopT();$('#gtBar').style.width='0';
+ const prev=st.best[cur.id],up=prev==null||score>prev;if(up)st.best[cur.id]=score;save();
+ const r=score/maxOf(cur),stars=r>=.85?3:r>=.6?2:1;
+ $('#panel').innerHTML=`<div class="step">퀘스트 완료</div><div class="q" style="font-size:34px">${cur.t} 구조 성공!</div><div class="big" style="text-align:left;color:var(--red2)">${score} XP <span style="font-size:22px;color:var(--mute)">/ ${maxOf(cur)}</span></div><div style="font-size:40px;color:var(--red2);margin:8px 0">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div><p>${up?(prev==null?'경험치를 얻었어요!':`최고 기록 경신! (+${score-prev} XP)`):`최고 기록 ${prev} XP는 그대로예요. 경험치는 최고 점수로 계산돼요.`}</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="home2">지도로 돌아가기</button><button class="btn alt" id="re">다시 도전</button></div>`;
+ $('#home2').onclick=close;$('#re').onclick=()=>start(cur.id);$('#home2').focus();
+}
+function close(){
+ stopT();$('#play').classList.add('hide');document.body.style.overflow='';setMode('map');drawMap();hud();
+ const nl=lvOf(xp());
+ if(nl>beforeLv){const opened=M.filter(m=>NEED[m.id]>beforeLv&&NEED[m.id]<=nl).map(m=>m.t);
+  $('#upN').textContent=nl;$('#upT').textContent=LV[nl-1].t;$('#upM').textContent=opened.length?`새 퀘스트가 열렸어요: ${opened.join(', ')}`:'최고 레벨에 도달했어요! 인증서를 받아 보세요.';
+  $('#lvup').classList.remove('hide');$('#upOk').focus();sfx('up');beforeLv=nl}
+}
+$('#upOk').onclick=()=>$('#lvup').classList.add('hide');
+$('#quit').onclick=close;
+function cert(){
+ const nick=$('#nick').value.trim()||'이름 없는 구조대원',x=xp(),l=lvOf(x),mx=M.reduce((a,m)=>a+maxOf(m),0);
+ $('#cRows').innerHTML=M.map(m=>`<div><span>${m.t}</span><b>${st.best[m.id]==null?'미완료':st.best[m.id]+' / '+maxOf(m)+' XP'}</b></div>`).join('');
+ $('#cName').textContent=nick;$('#cLv').textContent=`Lv${l} ${LV[l-1].t}`;$('#cTotal').textContent=x;$('#cMax').textContent=mx;
+ const done=M.filter(m=>st.best[m.id]!=null).length;
+ $('#cMsg').textContent=l===5?'위 사람은 골든타임 안에 생명을 지키는 방법을 정확히 익혀 골든타임 마스터가 되었으므로 이 인증서를 드립니다.':done<5?`아직 ${5-done}개 퀘스트가 남았어요. Lv5 골든타임 마스터에 도전하세요!`:'모든 퀘스트를 마쳤어요. 점수를 올려 Lv5에 도전해 보세요!';
+ const d=new Date();$('#cDate').textContent=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;$('#copied').textContent='';
+ $('#cert').classList.remove('hide');$('#closeCert').focus();
+ $('#copyRes').onclick=async()=>{const t=`[골든타임 구조대] ${nick} · Lv${l} ${LV[l-1].t} · ${x}/${mx} XP\n`+M.map(m=>`${m.t}: ${st.best[m.id]??'미완료'}`).join(' / ');
+  try{await navigator.clipboard.writeText(t);$('#copied').textContent='복사했어요! 패들렛이나 설문에 붙여 넣으세요.'}catch(e){$('#copied').textContent=t}};
+}
+$('#certBtn').onclick=cert;
+$('#closeCert').onclick=()=>$('#cert').classList.add('hide');
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.add('hide')}));
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const o=[...document.querySelectorAll('.ov')].find(o=>!o.classList.contains('hide'));if(o)o.classList.add('hide');else if(!$('#play').classList.contains('hide'))close()});
+$('#reset').onclick=()=>{if($('#reset').dataset.c){st={best:{},pos:[7,5],nick:''};$('#nick').value='';save();drawMap();hud();$('#reset').textContent='지웠어요';delete $('#reset').dataset.c}else{$('#reset').dataset.c=1;$('#reset').textContent='한 번 더 누르면 모두 지워져요'}};
+drawMap();hud();
+}
+</script>
+</body>
+</html>
